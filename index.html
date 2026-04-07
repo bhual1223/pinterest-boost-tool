@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bible Verse App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      min-height: 100vh;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: min(760px, 100%);
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.4rem, 3vw, 2rem);
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .controls {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 640px) {
+      .controls {
+        grid-template-columns: 1fr auto auto;
+      }
+    }
+
+    input, button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.98rem;
+    }
+
+    input {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid #374151;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      color: white;
+      background: var(--accent);
+      transition: background 0.2s ease;
+    }
+
+    button:hover { background: var(--accent-dark); }
+
+    .secondary {
+      background: #334155;
+    }
+
+    .secondary:hover {
+      background: #475569;
+    }
+
+    .verse-card {
+      margin-top: 16px;
+      background: #0b1220;
+      border: 1px solid #243244;
+      border-radius: 12px;
+      padding: 18px;
+      min-height: 160px;
+    }
+
+    .reference {
+      margin: 0 0 8px;
+      color: #86efac;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    blockquote {
+      margin: 0;
+      color: #f8fafc;
+      font-size: 1.1rem;
+      line-height: 1.7;
+    }
+
+    .status {
+      margin-top: 12px;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+
+    .actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>📖 Bible Verse App</h1>
+    <p class="subtitle">Search by reference (example: <strong>John 3:16</strong>) or fetch a random verse.</p>
+
+    <section class="controls">
+      <input id="referenceInput" type="text" placeholder="Enter verse reference..." value="Psalm 23:1" />
+      <button id="searchBtn">Get Verse</button>
+      <button id="randomBtn" class="secondary">Random Verse</button>
+    </section>
+
+    <article class="verse-card">
+      <p id="verseReference" class="reference">Ready</p>
+      <blockquote id="verseText">Type a reference and click “Get Verse”.</blockquote>
+      <div class="actions hidden" id="actionButtons">
+        <button id="copyBtn" class="secondary">Copy Verse</button>
+      </div>
+      <p id="status" class="status"></p>
+    </article>
+  </main>
+
+  <script>
+    const referenceInput = document.getElementById('referenceInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const verseReference = document.getElementById('verseReference');
+    const verseText = document.getElementById('verseText');
+    const statusEl = document.getElementById('status');
+    const copyBtn = document.getElementById('copyBtn');
+    const actionButtons = document.getElementById('actionButtons');
+
+    const randomReferences = [
+      'Romans 8:28', 'Jeremiah 29:11', 'Philippians 4:13', 'Psalm 46:1',
+      'Proverbs 3:5-6', 'Isaiah 41:10', 'Matthew 11:28', 'Joshua 1:9'
+    ];
+
+    async function fetchVerse(reference) {
+      try {
+        statusEl.textContent = 'Loading verse...';
+        actionButtons.classList.add('hidden');
+        const response = await fetch(`https://bible-api.com/${encodeURIComponent(reference)}`);
+
+        if (!response.ok) {
+          throw new Error('Verse not found. Check your reference and try again.');
+        }
+
+        const data = await response.json();
+        if (!data.text) {
+          throw new Error('No verse text returned from API.');
+        }
+
+        verseReference.textContent = data.reference || reference;
+        verseText.textContent = data.text.trim();
+        statusEl.textContent = 'Verse loaded successfully.';
+        actionButtons.classList.remove('hidden');
+      } catch (error) {
+        verseReference.textContent = 'Error';
+        verseText.textContent = 'Could not load verse.';
+        statusEl.textContent = error.message;
+      }
+    }
+
+    searchBtn.addEventListener('click', () => {
+      const reference = referenceInput.value.trim();
+      if (!reference) {
+        statusEl.textContent = 'Please enter a verse reference first.';
+        return;
+      }
+      fetchVerse(reference);
+    });
+
+    referenceInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        searchBtn.click();
+      }
+    });
+
+    randomBtn.addEventListener('click', () => {
+      const randomReference = randomReferences[Math.floor(Math.random() * randomReferences.length)];
+      referenceInput.value = randomReference;
+      fetchVerse(randomReference);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const textToCopy = `${verseReference.textContent} — ${verseText.textContent}`;
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        statusEl.textContent = 'Verse copied to clipboard.';
+      } catch {
+        statusEl.textContent = 'Clipboard access blocked. Copy manually.';
+      }
+    });
+
+    fetchVerse(referenceInput.value);
+  </script>
+</body>
+</html>
